@@ -1,0 +1,14 @@
+.creation-path{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;list-style:none;padding:0;margin:0 0 24px}
+.creation-path li{border-top:3px solid #d8d2c3;padding:10px 0;font-size:.88rem;color:#655f50}
+.creation-path [aria-current]{border-color:#815e32;font-weight:700;color:#563917}
+.publish-step{background:#fffaf0;overflow-wrap:anywhere}
+.admin-main .editor input,.admin-main .editor textarea{font-size:16px}
+@media(max-width:650px){
+.creation-path{grid-template-columns:1fr 1fr;gap:5px}
+.creation-path li{padding:6px 0;font-size:.81rem}
+.publish-step button,.admin-intro button,.editor .primary{width:100%}
+.admin-main .guest-row .row-actions{padding:0}
+.admin-main .guest-row .row-actions button{min-height:44px}
+.admin-top{flex-wrap:wrap}
+.admin-main .inline-form{grid-template-columns:1fr}
+}
