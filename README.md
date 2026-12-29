@@ -1,3 +1,55 @@
 # Invite Site
 
-Plataforma de convites digitais — desenvolvimento inicial.
+Plataforma de convites digitais, nome provisório. Aplicação React/TypeScript e Supabase para criar eventos, emitir convites individuais sem login, gerenciar RSVP e acompanhantes, sugestões/reservas de presentes e mensagens privadas.
+
+## Desenvolvimento
+
+Node.js 22+ e npm.
+
+```bash
+npm ci
+npm run dev
+npm test
+npm run build
+```
+
+Sem variáveis configuradas, a aplicação oferece uma demonstração interativa **em memória** (#demo). Nenhuma confirmação de demonstração é enviada ao banco. O painel real (#admin) exige Supabase.
+
+## Conectar o modo real (ambiente de teste primeiro)
+
+1. Crie um projeto Supabase separado para testes. Em Auth, desative cadastro público; crie o organizador manualmente em Authentication / Users. Não coloque senhas no repositório.
+2. Copie `.env.example` para `.env.local` e preencha URL do projeto e chave publicável, nunca a chave service_role ou secret key. 
+3. Instale e autentique a CLI Supabase, vincule ao projeto de **teste**, revise a migration e execute:
+
+```bash
+supabase link --project-ref <REF_DE_TESTE>
+supabase db push
+supabase secrets set ALLOWED_ORIGINS=http://localhost:5173
+supabase functions deploy invitation --no-verify-jwt
+```
+
+A Edge verifica JWT nas emissões administrativas e token nas operações públicas. No dashboard, confira a configuração da função e os segredos automáticos SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY. ALLOWED_ORIGINS deve listar explicitamente as origens autorizadas, separadas por vírgula e sem barra final. Defina a origem exata de produção antes do deploy. Nunca exibir segredos server-side.
+
+4. Execute npm run dev, entre em #admin, crie um rascunho, preencha data/local/prazo, salve e publique. Cadastre convidados e gere links individuais em #t=TOKEN. Copie o link ao emitir; emitir outro invalida o anterior.
+5. Teste o link em navegador anônimo, RSVP e atualização em outro navegador. Faça teste cruzado com dois administradores, inclusive chamada direta à API. Revise logs/headers e backups antes de publicar dados reais.
+6. Configure recuperação administrativa no Supabase; teste reset no ambiente de teste ou use procedimento manual autenticado no painel Supabase. Não há recuperação por e-mail na UI atualmente.
+
+## Hospedagem
+
+Build estático Vite: npm run build, pasta dist. Defina URL e chave publicável nas variáveis de build. O roteamento usa fragmentos e funciona em subdiretório sem fallback SPA. O link individual não inclui token no caminho de rede; ainda é uma credencial de posse, que pode ser encaminhada. Não incluir em logs, analytics ou URLs de terceiros. Configurar HTTPS, Cache-Control no-store para respostas Edge, headers de segurança/CSP adequados ao domínio, limites de tráfego do provedor e backup/restore. Não publicar dados reais em GitHub.
+
+## Estado
+
+- Implementado: login, eventos, tema, preview, dashboard, convidados, links rotacionáveis, RSVP, acompanhantes, sugestões/reservas, calendário, mapa, mensagens privadas, CSV.
+- Validado localmente: TypeScript, build, testes unitários e SQL em PostgreSQL WASM (PGlite com papéis Auth simulados). Isso **não substitui** teste em Supabase real, Edge/Deno, autenticação, concorrência de múltiplas conexões ou produção.
+- Ainda pendente: criação/vinculação do projeto Supabase real, teste de ponta a ponta com as funções implantadas, revisão de headers e abuso distribuído, recuperação, backups, deployment e dados definitivos do evento.
+- Limites: cadastro fechado deve ser configurado no Auth; rate limit durável por hash de convite/compartilhado para desconhecidos, não por IP; em escala maior adicionar proteção de gateway e limpeza de buckets antigos. Horário de edição fixado em Brasília para primeiro caso de uso; datas atuais UTC persistidas. Se alterar data, revisar expiração dos links e reemitir se necessário. Reserva opcional por flag (desativada por padrão). A lista é uma sugestão, não confirmação de compra.
+- Ciclos futuros: galeria/cápsula de memórias, editor de temas avançado, QR, Storage e onboarding multiusuário.
+
+## Estrutura
+
+- src/: interface, client API, helpers
+- supabase/migrations/: schema, RLS, funções SQL e constraints
+- supabase/functions/invitation/: Edge Function
+- tests/: testes locais
+- docs/: decisões e roteiro

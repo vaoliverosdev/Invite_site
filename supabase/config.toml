@@ -1,0 +1,3 @@
+project_id = "invite-site"
+[functions.invitation]
+verify_jwt = false
