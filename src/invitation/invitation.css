@@ -142,3 +142,100 @@
   .chapter-countdown strong{font-size:1.85rem}
 }
 .chapter-invitation .preview-back{display:flex;align-items:center;gap:6px;padding:4px 0;min-height:34px;white-space:nowrap}
+
+/* Night stationery: folded paper, embossed seal and staggered reveal. */
+.chapter-intro {
+  position:relative;
+  isolation:isolate;
+  overflow-wrap:anywhere;
+}
+.chapter-intro::before {
+  content:"";
+  position:absolute;
+  inset:0 -50vw;
+  z-index:-1;
+  pointer-events:none;
+  background:radial-gradient(ellipse at 57% 33%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 56%),
+    radial-gradient(circle at 20px 25px,currentColor .65px,transparent 1px) 0 0/113px 141px,
+    radial-gradient(circle at 60px 17px,currentColor .8px,transparent 1px) 0 0/181px 97px;
+  opacity:.32;
+}
+.envelope-trigger {perspective:950px;transform-style:flat}
+.envelope-front {
+  background:linear-gradient(110deg,#c6ad86,#f0dfbe 49%,#c7ad83);
+  clip-path:polygon(0 0,50% 57%,100% 0,100% 100%,0 100%);
+}
+.envelope-front::after {
+  background:linear-gradient(170deg,#f9ecd2,#dbc49d);
+  clip-path:polygon(0 100%,50% 47%,100% 100%);
+  opacity:1;
+}
+.envelope-flap {
+  background:linear-gradient(165deg,#fff2d7,#dac39c 78%);
+  transition:transform .54s .12s ease-in-out,z-index 0s .39s;
+}
+.envelope-flap::before {
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(39deg,transparent 48%,#ae8559 49%,transparent 50%) left top/50% 61% no-repeat,
+    linear-gradient(-39deg,transparent 48%,#ae8559 49%,transparent 50%) right top/50% 61% no-repeat;
+  opacity:.45;
+}
+.wax-seal {transform:translate(-50%,-36%) rotate(-8deg);outline:1px solid #652d27;outline-offset:-5px}
+.wax-seal span {font-style:italic;text-shadow:1px 1px 1px #441e17}
+.envelope-letter {transition:transform .62s .47s cubic-bezier(.22,.72,.24,1);overflow:hidden}
+.envelope-letter small {max-width:85%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.is-opening .envelope-letter {transform:translateY(-65%)}
+.is-opening .envelope-trigger {animation:lift-envelope 1.35s both}
+@keyframes lift-envelope {
+  0%,35% {transform:translateY(0)}
+  76%,87% {transform:translateY(14%)}
+  100% {transform:translateY(18%);opacity:0}
+}
+@keyframes shine {50% {opacity:.35;scale:.7}}
+@keyframes unfold {from {opacity:0;transform:translateY(14px)}}
+@media(prefers-reduced-motion:no-preference){
+  .star-node {animation:shine 2.4s ease-in-out 2}
+  .star-node:nth-child(odd){animation-delay:.65s}
+  .cover-type>* {animation:unfold .52s .12s backwards}
+  .cover-type h1,.cover-date {animation-delay:.32s}
+  .cover-copy {animation:unfold .55s .45s backwards}
+  .chapter-status {animation:unfold .3s backwards}
+}
+@media(prefers-reduced-motion:reduce){
+  .chapter-reveal {animation:none}
+}
+.chapter-invitation :is(select,textarea){font-size:16px}
+.chapter-invitation :is(.gift-card,.chapter-footer,.chapter-nav,.chapter-message,.chapter-logistics){overflow-wrap:anywhere;min-width:0}
+.chapter-invitation .toast {bottom:max(12px,env(safe-area-inset-bottom));padding:8px 12px}
+.chapter-invitation .toast button {min-width:44px;min-height:44px}
+.chapter-invitation .chapter-button {border-radius:4px}
+.chapter-invitation .primary:active:not(:disabled){transform:scale(.98)}
+@media(max-width:600px){
+  .chapter-nav {min-height:48px;padding:3px 18px}
+  .chapter-nav:not(:has(.replay-link)) {justify-content:center}
+  .chapter-nav>span:nth-child(2){display:none}
+  .chapter-intro {padding:24px 22px max(16px,env(safe-area-inset-bottom));gap:clamp(14px,3svh,30px);min-height:calc(100svh - 48px)}
+  .demo-bar~.chapter-intro {min-height:calc(100svh - 84px)}
+  .envelope-scene {aspect-ratio:auto;padding:0;gap:20px}
+  .envelope-trigger {width:min(86%,36svh,320px)}
+  .envelope-hint {position:static;font:italic 1rem var(--serif);letter-spacing:.01em}
+  .envelope-scene .constellation {width:105%;top:42%}
+  .intro-copy .chapter-kicker {font-size:.64rem;letter-spacing:.19em}
+  .chapter-intro h1 {font-size:clamp(2.5rem,12.4vw,4.5rem);letter-spacing:-.055em}
+  .intro-address {line-height:1.35}
+  .cover-art {min-height:clamp(300px,46svh,420px)}
+  .chapter-cover {padding:20px 20px 26px}
+  .chapter-cover .cover-copy h2 {font-size:2.15rem;margin:8px 0}
+  .cover-personal {font-size:1rem;margin-bottom:16px}
+  .chapter-rsvp-box {padding:18px 14px}
+  .chapter-rsvp-box button,.chapter-message button {min-height:50px}
+  .chapter-invitation .demo-bar {font-size:.68rem;gap:6px;padding:0 12px;min-height:36px}
+  .chapter-footer {padding-bottom:max(50px,env(safe-area-inset-bottom))}
+}
+.chapter-invitation .toast {pointer-events:none}
+.chapter-invitation .toast button {pointer-events:auto}
+@media(max-width:600px){
+  .envelope-scene .constellation {width:min(102%,40svh);top:40%}
+  .cover-art .constellation {opacity:.38}
+  .cover-numeral {letter-spacing:-.045em}
+}

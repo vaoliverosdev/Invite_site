@@ -42,7 +42,7 @@ function Envelope({event, guest, opening, onOpen, onSkip}: {event: Event; guest:
         <span className="envelope-flap"/>
         <span className="wax-seal"><span>{event.host_name.trim().charAt(0).toUpperCase()||'✦'}</span></span>
       </button>
-      <span className="envelope-hint">{opening?'':'Toque no lacre para abrir'}</span>
+      <span className="envelope-hint" aria-hidden="true">{opening?'':'Toque no lacre para abrir'}</span>
     </div>
   </section>
 }
@@ -137,10 +137,11 @@ export function InvitationView({initial,token,preview=false,isDemo=false,onExitP
   const headingRef=useRef<HTMLHeadingElement>(null)
   const timer=useRef<ReturnType<typeof setTimeout>|null>(null)
   const requestLock=useRef(false)
+  useEffect(()=>{if(!notice)return;const id=setTimeout(()=>setNotice(""),2800);return()=>clearTimeout(id)},[notice,busy])
   useEffect(()=>()=>{if(timer.current)clearTimeout(timer.current)},[])
   useEffect(()=>{if(stage==='open'){window.scrollTo(0,0);headingRef.current?.focus({preventScroll:true})}},[stage])
   function finishOpen(){if(timer.current)clearTimeout(timer.current);timer.current=null;setStage('open')}
-  function open(){if(stage!=='closed')return;if(matchMedia('(prefers-reduced-motion: reduce)').matches){finishOpen();return}setStage('opening');timer.current=setTimeout(finishOpen,900)}
+  function open(){if(stage!=='closed')return;if(matchMedia('(prefers-reduced-motion: reduce)').matches){finishOpen();return}setStage('opening');timer.current=setTimeout(finishOpen,1350)}
   async function act(action:string,payload:Record<string,unknown>={}) {
     if(preview||requestLock.current)return
     requestLock.current=true;setBusy(true);setError('');setNotice('')
