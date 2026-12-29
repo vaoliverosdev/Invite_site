@@ -1,0 +1,41 @@
+.studio{display:grid;grid-template-columns:minmax(280px,1fr) minmax(300px,1.2fr);gap:24px;align-items:start}
+.studio .tools{display:grid;gap:14px;min-width:0;margin:0}
+.tools :is(p,h2){margin:0}
+.tools p,.tools small{font-size:.86rem;line-height:1.5}
+.colors{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.colors input{padding:3px;height:50px;cursor:pointer}
+.photo-row,.live nav{display:flex;align-items:center;gap:6px}
+.photo-row img{width:46px;height:48px;object-fit:cover;border-radius:5px}
+.photo-row button{font-size:.8rem;min-height:44px}
+.photo-row button:last-child{margin-left:auto}
+.file-pick{position:relative;cursor:pointer}
+.file-pick input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.file-pick:focus-within{outline:2px solid #80592b}
+.live{position:sticky;top:8px;min-width:0;background:#f7f5ef;z-index:2}
+.live nav{justify-content:center;padding:5px}
+.live button{padding:10px 22px;border-radius:24px}
+.live button[aria-pressed=true]{background:#282a24;color:white}
+.live .chapter-invitation{min-height:0;max-height:75svh;overflow:auto;border-radius:10px}
+.live .chapter-cover,.live .chapter-details{display:block;min-height:0;padding:16px}
+.live .cover-copy,.live .chapter-logistics{display:none}
+.live .cover-art{min-height:320px}
+.live .cover-numeral{font-size:4.6rem}
+.live .cover-type h1{font-size:2.4rem}
+.chapter-invitation .primary{background:var(--button,var(--accent));border-color:var(--button,var(--accent))}
+.portrait{display:block;width:min(60%,180px);aspect-ratio:1;object-fit:cover;border-radius:50%;border:1px solid var(--accent);padding:5px;margin:0 auto 22px}
+.memory-strip{display:flex;gap:12px}
+.memory-strip img{min-width:0;width:47%;flex:1;object-fit:cover;aspect-ratio:4/5;border:6px solid #fff;box-shadow:0 5px 14px #31230e24;margin-top:24px}
+@media(max-width:960px){
+ .studio{grid-template-columns:100%;gap:12px}
+ .live{grid-row:1;top:0}
+ .live .chapter-invitation{max-height:33svh}
+ .live .cover-art{min-height:0;padding:20px 12px}
+ .live .portrait{width:62px;margin-bottom:6px}
+ .live .cover-type .fine-rule{margin:8px auto}
+ .live .cover-numeral{font-size:2.4rem}
+ .live .cover-type h1{font-size:1.55rem}
+ .live .cover-date{margin-top:5px}
+ .live .chapter-letter h2{font-size:1.6rem}
+ .live .chapter-letter p{font-size:1rem}
+ .studio .tools{padding:16px}
+}

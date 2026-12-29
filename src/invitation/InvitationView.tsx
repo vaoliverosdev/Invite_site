@@ -1,3 +1,4 @@
+import {appearance} from '../design'
 import {useEffect, useRef, useState} from 'react'
 import {ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Check, ExternalLink, Eye, Gift as GiftIcon, Heart, MapPin, X} from 'lucide-react'
 import {guestAction} from '../api'
@@ -54,7 +55,7 @@ function scrollTo(id: string) {
   section.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})
 }
 
-function Cover({event, guest, headingRef}: {event:Event;guest:string;headingRef:React.RefObject<HTMLHeadingElement|null>}) {
+export function Cover({event, guest, headingRef}: {event:Event;guest:string;headingRef:React.RefObject<HTMLHeadingElement|null>}) {
   const numeral=romanAge(event.age)
   const duplicateTitle=numeral && event.title.trim().toLowerCase()===('capítulo '+numeral).toLowerCase()
   return <section className="chapter-cover">
@@ -62,6 +63,7 @@ function Cover({event, guest, headingRef}: {event:Event;guest:string;headingRef:
       <Constellation/>
       <div className="cover-frame"/>
       <div className="cover-type">
+        {event.design?.photos[0]&&<img className="portrait" src={event.design.photos[0]} alt="Foto de capa"/>}
         {numeral?<><span className="chapter-kicker">Capítulo</span><span className={'cover-numeral '+(numeral.length>5?'long-numeral':'')}>{numeral}</span></>:<span className="cover-numeral">{event.age===0?'0':'✦'}</span>}
         <div className="fine-rule"/>
         <h1 ref={headingRef} tabIndex={-1}>{event.host_name}</h1>
@@ -89,12 +91,13 @@ function Countdown({date}:{date:string|null}) {
   </div>
 }
 
-function EventDetails({event}:{event:Event}) {
+export function EventDetails({event}:{event:Event}) {
   return <section id="detalhes" tabIndex={-1} className="chapter-details chapter-section">
     <div className="chapter-letter">
       <span className="chapter-kicker">Uma carta para você</span>
       <h2>Vamos criar<br/>uma memória.</h2>
       <p>{event.description}</p>
+      <div className="memory-strip">{event.design?.photos.slice(1).map((photo,i)=><img key={i} src={photo} alt={'Recordação '+(i+1)}/>)}</div>
       <div className="letter-signature">Com carinho,<br/><em>{event.host_name}</em></div>
     </div>
     <div className="chapter-logistics">
@@ -159,7 +162,7 @@ export function InvitationView({initial,token,preview=false,isDemo=false,onExitP
     }catch(e){setError(e instanceof Error?e.message:'Algo deu errado.');if(token)try{const r=await guestAction(token,'view');setData(r);setCompanions(r.guest.companions)}catch{/* preserve last known result */}}
     finally{requestLock.current=false;setBusy(false)}
   }
-  return <main className={'invitation chapter-invitation theme-'+data.event.theme}>
+  return <main style={appearance(data.event.design)} className={'invitation chapter-invitation theme-'+data.event.theme}>
     {(isDemo||preview)&&<div className="demo-bar"><span><Eye size={15}/> {isDemo?'Demonstração interativa · não salva respostas':'Prévia privada · ações desativadas'}</span>{preview?<button className="preview-back" onClick={onExitPreview}>Voltar <ArrowLeft size={14}/></button>:<a href="#">Voltar <ArrowLeft size={14}/></a>}</div>}
     <header className="chapter-nav"><span className="chapter-brand">✦ <span>invite.</span></span><span>{data.event.title}</span>{stage==='open'&&<button className="replay-link" onClick={()=>{setStage('closed');window.scrollTo(0,0);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.envelope-trigger')?.focus({preventScroll:true}))}}>Rever abertura</button>}</header>
     {stage!=='open'?<Envelope event={data.event} guest={data.guest.name} opening={stage==='opening'} onOpen={open} onSkip={finishOpen}/>:<div className="chapter-reveal">

@@ -1,5 +1,5 @@
 export type Status = 'pending'|'confirmed'|'declined'
-export type EventData = {id:string;title:string;host_name:string;age:number|null;description:string;venue:string;map_url:string|null;instructions:string;start_at:string|null;end_at:string|null;rsvp_deadline_at:string|null;timezone:string;theme:'midnight'|'garden'|'paper';status:'draft'|'published'|'archived';gifts_enabled:boolean;reservations_enabled:boolean}
+export type EventData = {design?:import('./design').Design|null;id:string;title:string;host_name:string;age:number|null;description:string;venue:string;map_url:string|null;instructions:string;start_at:string|null;end_at:string|null;rsvp_deadline_at:string|null;timezone:string;theme:'midnight'|'garden'|'paper';status:'draft'|'published'|'archived';gifts_enabled:boolean;reservations_enabled:boolean}
 export type Guest = {id:string;event_id:string;name:string;active:boolean;max_companions:number;companions:number;rsvp_status:Status;responded_at:string|null}
 export type Gift = {id:string;name:string;description:string;price_cents:number|null;product_url:string|null;visible?:boolean;reserved?:boolean;mine?:boolean}
 export type Invitation = {event:Omit<EventData,'id'|'status'|'gifts_enabled'>;guest:Pick<Guest,'name'|'max_companions'|'companions'|'rsvp_status'>;gifts:Gift[];can_respond:boolean;message:string|null}
