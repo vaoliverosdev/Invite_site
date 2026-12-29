@@ -1,6 +1,6 @@
 import {beforeAll,afterAll,describe,it,expect} from 'vitest'
 import {PGlite} from '@electric-sql/pglite'
-import migration from '../supabase/migrations/202612280001_initial.sql?raw'
+import migration from '../supabase/migrations/20261229002337_initial.sql?raw'
 const A='00000000-0000-4000-8000-000000000001',B='00000000-0000-4000-8000-000000000002'
 const hash1='a'.repeat(64),hash2='b'.repeat(64),hash3='c'.repeat(64)
 let db:PGlite,eid:string,g1:string,g2:string,gift:string

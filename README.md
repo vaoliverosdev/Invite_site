@@ -17,6 +17,8 @@ Sem variáveis configuradas, a aplicação oferece uma demonstração interativa
 
 ## Conectar o modo real (ambiente de teste primeiro)
 
+O projeto Invite Site já recebeu a migration inicial e a Edge Function pela integração Supabase. Se estiver usando esse mesmo projeto, **não reaplique a migration**; o arquivo foi alinhado com a versão registrada no Supabase. Para outro projeto de teste, siga os passos abaixo. Por padrão, a função permite somente as origens locais `http://localhost:5173` e `http://127.0.0.1:5173`; configure `ALLOWED_ORIGINS` explicitamente antes de disponibilizar um domínio de produção.
+
 1. Crie um projeto Supabase separado para testes. Em Auth, desative cadastro público; crie o organizador manualmente em Authentication / Users. Não coloque senhas no repositório.
 2. Copie `.env.example` para `.env.local` e preencha URL do projeto e chave publicável, nunca a chave service_role ou secret key. 
 3. Instale e autentique a CLI Supabase, vincule ao projeto de **teste**, revise a migration e execute:
