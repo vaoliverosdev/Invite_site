@@ -1,6 +1,9 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 const url = Deno.env.get('SUPABASE_URL')!
-const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+// Prefer the current named Supabase secret; fallback supports older/local stacks.
+const secretKeys = Deno.env.get('SUPABASE_SECRET_KEYS')
+const serviceKey = (secretKeys ? JSON.parse(secretKeys).default : undefined) || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+if (!serviceKey) throw new Error('Missing server-side Supabase API key')
 const db = createClient(url, serviceKey, {auth:{persistSession:false,autoRefreshToken:false}})
 const allowed = (Deno.env.get('ALLOWED_ORIGINS') || '').split(',').map(s=>s.trim()).filter(Boolean)
 const hash = async (token:string) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)))).map(x=>x.toString(16).padStart(2,'0')).join('')
