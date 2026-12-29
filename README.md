@@ -55,3 +55,11 @@ Build estático Vite: npm run build, pasta dist. Defina URL e chave publicável 
 - supabase/functions/invitation/: Edge Function
 - tests/: testes locais
 - docs/: decisões e roteiro
+
+## Fase 2 — Capítulo
+
+O convite público e a prévia do organizador agora compartilham o mesmo visual editorial: envelope personalizado, lacre interativo, abertura animada com opção de pular, capa com numeral romano calculado a partir da idade, carta, detalhes, confirmação, presentes e recados. Os três temas continuam disponíveis; o tema noturno recebeu a paleta azul e creme. A abertura não modifica o token nem realiza escritas no banco. O modo demonstrativo permanece em memória.
+
+Para visualizar, acesse `/#demo`. A demonstração apresenta o conceito Capítulo XIX, sem inventar data ou endereço; o convite real usa os campos cadastrados no evento. Nenhuma migration ou nova variável de ambiente é necessária. Fotos, editor visual avançado, trilha sonora e álbum continuam em etapas futuras.
+
+Verificação local: `npm run build` e `npm test`. Checklist manual: abrir/pular/rever o envelope, confirmar com acompanhante, reservar e cancelar presente, recusar (libera as reservas), enviar e editar recado; conferir em mobile e desktop, com movimento reduzido, prévia privada e um convite real de teste.
