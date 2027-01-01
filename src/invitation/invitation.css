@@ -244,3 +244,13 @@
 .rsvp-instructions svg{flex:none;color:var(--accent);margin-top:2px}
 .rsvp-instructions strong{display:block;color:var(--ink);font-size:.93rem;margin-bottom:5px}
 .rsvp-instructions p{font-size:.89rem;white-space:pre-wrap;line-height:1.55;color:var(--ink)}
+
+.calendar-actions{display:grid;gap:7px;align-items:start}
+.calendar-actions .outline{justify-content:center;flex-wrap:wrap;min-height:48px}
+.calendar-actions small{font-size:.78rem;line-height:1.5}
+.calendar-fallback{justify-self:start;padding:8px 0;text-decoration:underline;text-underline-offset:3px;font-size:.8rem;color:var(--accent)}
+.chapter-shortcuts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chapter-shortcuts .outline{justify-content:flex-start;padding:10px 13px;font-size:.84rem;min-height:44px}
+.message-saved{display:flex;align-items:flex-start;gap:8px;font-size:.86rem;border:1px solid var(--line);padding:10px;border-radius:4px}
+.message-saved svg{flex:none}
+@media(max-width:600px){.chapter-shortcuts{flex-direction:column;align-items:stretch;margin-inline:auto;max-width:340px}.chapter-shortcuts .outline{justify-content:center}}

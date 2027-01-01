@@ -28,3 +28,11 @@
  .mobile-sidebar-backdrop{display:block;position:fixed;inset:0;background:#27251e66;z-index:19}
  .sidebar.visible{overflow-y:auto}
 }
+
+.dashboard-shortcut h2{display:flex;align-items:center;gap:7px}
+.dashboard-shortcut h2 svg{flex:none;color:var(--accent)}
+.gift-settings{background:#faf7ee;border:1px solid var(--line);border-radius:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:16px;margin-bottom:24px}
+.gift-settings p{font-size:.86rem;margin:5px 0 0}
+.gifts-manager textarea{min-height:90px}
+.message-date{display:block;margin-top:5px}
+@media(max-width:650px){.gift-settings{grid-template-columns:minmax(0,1fr)}.gift-settings .outline,.gifts-manager .section-heading>.outline{width:100%;margin-top:6px}}

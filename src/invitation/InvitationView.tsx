@@ -1,12 +1,12 @@
 import {appearance} from '../design'
 import {useEffect, useRef, useState} from 'react'
-import {ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Check, ExternalLink, Eye, Gift as GiftIcon, Heart, Info, MapPin, X} from 'lucide-react'
+import {ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Check, ExternalLink, Eye, Gift as GiftIcon, Heart, Info, MapPin, MessageCircle, X} from 'lucide-react'
 import {guestAction} from '../api'
-import {brl, calendar, formatDate, safeUrl, type Invitation, type Status} from '../model'
+import {brl, calendar, googleCalendarUrl, formatDate, safeUrl, type Invitation, type Status} from '../model'
 import {coverDate, romanAge} from './presentation'
 
 type Event = Invitation['event']
-type Props = {initial: Invitation; token?: string; preview?: boolean; isDemo?: boolean; onExitPreview?: ()=>void}
+type Props = {initial: Invitation; token?: string; preview?: boolean; isDemo?: boolean; onExitPreview?: ()=>void; previewStart?: string}
 type Act = (action: string, payload?: Record<string, unknown>) => Promise<void>
 
 function Constellation() {
@@ -55,7 +55,7 @@ function scrollTo(id: string) {
   section.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})
 }
 
-export function Cover({event, guest, headingRef}: {event:Event;guest:string;headingRef:React.RefObject<HTMLHeadingElement|null>}) {
+export function Cover({event, guest, headingRef, hasGifts=false, showMessage=false}: {event:Event;guest:string;headingRef:React.RefObject<HTMLHeadingElement|null>;hasGifts?:boolean;showMessage?:boolean}) {
   const numeral=romanAge(event.age)
   const duplicateTitle=numeral && event.title.trim().toLowerCase()===('capítulo '+numeral).toLowerCase()
   return <section className="chapter-cover">
@@ -77,6 +77,10 @@ export function Cover({event, guest, headingRef}: {event:Event;guest:string;head
       <p className="cover-personal">Este convite é para <strong>{guest}</strong>.</p>
       <button className="primary chapter-button" onClick={()=>scrollTo('confirmacao')}>Confirmar presença <ArrowRight size={18}/></button>
       <button className="skip-ceremony" onClick={()=>scrollTo('detalhes')}>Conhecer os detalhes <ArrowDown size={15}/></button>
+      {(hasGifts||showMessage)&&<nav className="chapter-shortcuts" aria-label="Outras seções do convite">
+        {hasGifts&&<button className="outline" onClick={()=>scrollTo('presentes')}><GiftIcon size={17}/> Sugestões de presentes</button>}
+        {showMessage&&<button className="outline" onClick={()=>scrollTo('recado')}><MessageCircle size={17}/> Deixar um recado</button>}
+      </nav>}
     </div>
   </section>
 }
@@ -91,7 +95,8 @@ function Countdown({date}:{date:string|null}) {
   </div>
 }
 
-export function EventDetails({event}:{event:Event}) {
+export function EventDetails({event,preview=false}:{event:Event;preview?:boolean}) {
+  const calendarUrl=googleCalendarUrl(event)
   return <section id="detalhes" tabIndex={-1} className="chapter-details chapter-section">
     <div className="chapter-letter">
       <span className="chapter-kicker">Uma carta para você</span>
@@ -105,7 +110,11 @@ export function EventDetails({event}:{event:Event}) {
       <div className="chapter-detail"><CalendarDays size={23}/><div><small>Quando</small><strong>{formatDate(event.start_at,event.timezone)}</strong></div></div>
       <div className="chapter-detail"><MapPin size={23}/><div><small>Onde</small><strong>{event.venue||'A definir'}</strong>{safeUrl(event.map_url)&&<a className="inline-link" href={safeUrl(event.map_url)!} target="_blank" rel="noopener noreferrer">Abrir mapa <ExternalLink size={13}/></a>}</div></div>
       <Countdown date={event.start_at}/>
-      {event.start_at&&<button className="outline" onClick={()=>calendar(event)}><CalendarDays size={17}/> Adicionar à agenda</button>}
+      {calendarUrl&&<div className="calendar-actions">
+        {preview?<button className="outline" disabled><CalendarDays size={17}/> Adicionar ao Google Agenda</button>:<a className="outline" href={calendarUrl} target="_blank" rel="noopener noreferrer"><CalendarDays size={17}/> Adicionar ao Google Agenda <ExternalLink size={15}/></a>}
+        <small>{preview?'Prévia: nenhuma modificação na agenda.':'Abra o evento preenchido e toque em Salvar.'}{!event.end_at&&!preview?' Sem término definido, sugerimos 2 horas; ajuste se precisar.':''}</small>
+        <button className="calendar-fallback" disabled={preview} onClick={()=>calendar(event)}>Baixar .ics para outra agenda</button>
+      </div>}
       {event.instructions&&<p className="chapter-instructions">{event.instructions}</p>}
     </div>
   </section>
@@ -125,25 +134,29 @@ export function RSVP({data, companions, setCompanions, disabled, act}: {data:Inv
   </section>
 }
 
-function Gifts({data,disabled,act}:{data:Invitation;disabled:boolean;act:Act}) {
+export function Gifts({data,disabled,act}:{data:Invitation;disabled:boolean;act:Act}) {
   if(!data.gifts.length)return null
-  return <section className="chapter-section chapter-gifts">
-    <div className="section-heading"><div><span className="chapter-kicker">Um carinho extra</span><h2>Ideias de presentes</h2></div><p>A sua presença já é um presente. Se quiser, aqui estão algumas sugestões.</p></div>
-    {data.event.reservations_enabled&&data.can_respond&&data.guest.rsvp_status!=='confirmed'&&<p className="reservation-hint">Confirme sua presença para reservar uma sugestão.</p>}
+  return <section id="presentes" tabIndex={-1} className="chapter-section chapter-gifts">
+    <div className="section-heading"><div><span className="chapter-kicker">Um carinho extra</span><h2>Sugestões de presentes</h2></div><p>A sua presença já é um presente. Estas são apenas ideias, sem obrigação de comprar. Os valores, se informados, são aproximados.</p></div>
+    {data.event.reservations_enabled&&<p className="reservation-hint">{data.can_respond&&data.guest.rsvp_status!=='confirmed'?'Confirme sua presença para reservar uma sugestão. ':''}Reservar é opcional e não realiza nenhuma compra ou cobrança.</p>}
     <div className="gift-grid">{data.gifts.map(g=><article className="gift-card" key={g.id}><span className="gift-icon"><GiftIcon size={25} strokeWidth={1.4}/></span><h3>{g.name}</h3><p>{g.description}</p>{g.price_cents!==null&&<strong>{brl(g.price_cents)}</strong>}{safeUrl(g.product_url)&&<a className="inline-link" href={safeUrl(g.product_url)!} target="_blank" rel="noopener noreferrer">Ver produto <ExternalLink size={15}/></a>}{data.event.reservations_enabled&&<button className="outline" disabled={disabled||!data.can_respond||data.guest.rsvp_status!=='confirmed'||(g.reserved&&!g.mine)} onClick={()=>act(g.mine?'cancel':'reserve',{gift_id:g.id})}>{g.mine?'Cancelar minha reserva':g.reserved?'Já reservado':'Reservar sugestão'}</button>}</article>)}</div>
   </section>
 }
 
-export function InvitationView({initial,token,preview=false,isDemo=false,onExitPreview}:Props) {
+export function GuestMessage({data,message,setMessage,disabled,preview,isDemo,act}:{data:Invitation;message:string;setMessage:(value:string)=>void;disabled:boolean;preview:boolean;isDemo:boolean;act:Act}) {
+ return <section id="recado" tabIndex={-1} className="chapter-section chapter-message"><div><Heart size={24} strokeWidth={1.3}/><h2>Deixe um<br/>pedacinho de você.</h2><p>Seu recado fica no painel privado de {data.event.host_name}. Ele não aparece aos demais convidados e não é enviado por WhatsApp nem e-mail.</p>{!data.can_respond&&<p>O prazo para editar o recado terminou.</p>}</div><form onSubmit={e=>{e.preventDefault();if(message.trim())void act('message',{content:message.trim()})}}>{data.message&&<p className="message-saved" role="status"><Check size={17}/> {isDemo?'Recado simulado.':'Seu recado já está salvo no painel do organizador.'}</p>}{preview&&<p>Prévia privada: o recado não será enviado.</p>}<label htmlFor="message">Seu recado para {data.event.host_name}</label><textarea id="message" value={message} onChange={e=>setMessage(e.target.value)} maxLength={1000} placeholder="Escreva aqui..." required disabled={disabled||!data.can_respond}/><button className="outline" disabled={disabled||!data.can_respond||!message.trim()}>{data.message?'Atualizar recado':'Enviar recado ao anfitrião'} <ArrowRight size={17}/></button></form></section>
+}
+
+export function InvitationView({initial,token,preview=false,isDemo=false,onExitPreview,previewStart}:Props) {
   const [data,setData]=useState(initial),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
   const [companions,setCompanions]=useState(initial.guest.companions),[message,setMessage]=useState(initial.message||'')
-  const [stage,setStage]=useState<'closed'|'opening'|'open'>('closed')
+  const [stage,setStage]=useState<'closed'|'opening'|'open'>(preview&&previewStart?'open':'closed')
   const headingRef=useRef<HTMLHeadingElement>(null)
   const timer=useRef<ReturnType<typeof setTimeout>|null>(null)
   const requestLock=useRef(false)
   useEffect(()=>{if(!notice)return;const id=setTimeout(()=>setNotice(""),2800);return()=>clearTimeout(id)},[notice,busy])
   useEffect(()=>()=>{if(timer.current)clearTimeout(timer.current)},[])
-  useEffect(()=>{if(stage==='open'){window.scrollTo(0,0);headingRef.current?.focus({preventScroll:true})}},[stage])
+  useEffect(()=>{if(stage==='open'){if(preview&&previewStart){requestAnimationFrame(()=>scrollTo(previewStart));return}window.scrollTo(0,0);headingRef.current?.focus({preventScroll:true})}},[stage,preview,previewStart])
   function finishOpen(){if(timer.current)clearTimeout(timer.current);timer.current=null;setStage('open')}
   function open(){if(stage!=='closed')return;if(matchMedia('(prefers-reduced-motion: reduce)').matches){finishOpen();return}setStage('opening');timer.current=setTimeout(finishOpen,1350)}
   async function act(action:string,payload:Record<string,unknown>={}) {
@@ -159,7 +172,8 @@ export function InvitationView({initial,token,preview=false,isDemo=false,onExitP
       else throw new Error('Convite indisponível.')
       setData(result)
       if(action==='rsvp')setCompanions(result.guest.companions)
-      setNotice(isDemo?'Simulação concluída — nenhum dado real foi salvo.':action==='rsvp'?'Sua resposta foi salva!':action==='message'?'Mensagem enviada com carinho.':'Lista atualizada.')
+      if(action==='message')setMessage(result.message||'')
+      setNotice(isDemo?'Simulação concluída — nenhum dado real foi salvo.':action==='rsvp'?'Sua resposta foi salva!':action==='message'?'Recado salvo no painel do organizador.':'Lista atualizada.')
     }catch(e){setError(e instanceof Error?e.message:'Algo deu errado.');if(token)try{const r=await guestAction(token,'view');setData(r);setCompanions(r.guest.companions)}catch{/* preserve last known result */}}
     finally{requestLock.current=false;setBusy(false)}
   }
@@ -167,11 +181,11 @@ export function InvitationView({initial,token,preview=false,isDemo=false,onExitP
     {(isDemo||preview)&&<div className="demo-bar"><span><Eye size={15}/> {isDemo?'Demonstração interativa · não salva respostas':'Prévia privada · ações desativadas'}</span>{preview?<button className="preview-back" onClick={onExitPreview}>Voltar <ArrowLeft size={14}/></button>:<a href="#">Voltar <ArrowLeft size={14}/></a>}</div>}
     <header className="chapter-nav"><span className="chapter-brand">✦ <span>invite.</span></span><span>{data.event.title}</span>{stage==='open'&&<button className="replay-link" onClick={()=>{setStage('closed');window.scrollTo(0,0);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.envelope-trigger')?.focus({preventScroll:true}))}}>Rever abertura</button>}</header>
     {stage!=='open'?<Envelope event={data.event} guest={data.guest.name} opening={stage==='opening'} onOpen={open} onSkip={finishOpen}/>:<div className="chapter-reveal">
-      <Cover event={data.event} guest={data.guest.name} headingRef={headingRef}/>
-      <EventDetails event={data.event}/>
+      <Cover event={data.event} guest={data.guest.name} headingRef={headingRef} hasGifts={data.gifts.length>0} showMessage/>
+      <EventDetails event={data.event} preview={preview}/>
       <RSVP data={data} companions={companions} setCompanions={setCompanions} disabled={busy||preview} act={act}/>
       <Gifts data={data} disabled={busy||preview} act={act}/>
-      <section className="chapter-section chapter-message"><div><Heart size={24} strokeWidth={1.3}/><h2>Deixe um<br/>pedacinho de você.</h2><p>Uma mensagem privada para o anfitrião guardar com carinho.</p></div><form onSubmit={e=>{e.preventDefault();void act('message',{content:message})}}><label htmlFor="message">Sua mensagem</label><textarea id="message" value={message} onChange={e=>setMessage(e.target.value)} maxLength={1000} placeholder="Escreva aqui..." required disabled={preview||!data.can_respond||busy}/><button className="outline" disabled={busy||preview||!data.can_respond}>{data.message?'Atualizar mensagem':'Enviar mensagem'} <ArrowRight size={17}/></button></form></section>
+      <GuestMessage data={data} message={message} setMessage={setMessage} disabled={busy||preview} preview={preview} isDemo={isDemo} act={act}/>
       <footer className="chapter-footer"><span>✦</span><p>Que a vida nos reserve mais encontros.</p><em>{data.event.host_name}</em></footer>
     </div>}
     {(notice||error)&&<div className={'toast '+(error?'error':'')} role={error?'alert':'status'}>{error||notice}<button aria-label="Fechar aviso" onClick={()=>{setError('');setNotice('')}}><X size={17}/></button></div>}

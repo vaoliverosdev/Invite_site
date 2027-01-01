@@ -69,3 +69,8 @@ Verificação local: `npm run build` e `npm test`. Checklist manual: abrir/pular
 No painel, crie o evento, preencha data, local e prazo de confirmação, e informe em **Orientações para convidados** o valor e a forma de pagamento confirmados. Há uma sugestão de texto editável para um rodízio; ela nunca é aplicada automaticamente. As orientações também aparecem antes do botão de confirmação, mesmo se o convidado usar o atalho da capa.
 
 Personalize cores, fonte e fotos, salve, revise e publique. Em Convidados, gere um link por pessoa; copie ou abra a opção de compartilhamento do dispositivo. Se ela não estiver disponível, copie a mensagem pronta. Escolha manualmente o destinatário e mantenha os links individuais privados. Nenhuma mensagem é enviada automaticamente.
+
+### Agenda, sugestões de presentes e recados
+- O botão **Adicionar ao Google Agenda** abre o editor de evento preenchido; o convidado confirma em Salvar. O botão separado de arquivo .ics é uma alternativa para outras agendas. Sem término informado, os dois sugerem duas horas, editáveis no calendário. Não enviamos o link individual do convite em parâmetros do calendário.
+- Em **Sugestões de presentes**, cadastre opcionalmente nome, descrição, valor aproximado e link do produto. A seção do convidado aparece apenas quando ativada e existe pelo menos um item visível; a prévia da lista usa os itens salvos. Consulte ou reserve conforme a configuração; não há integração de pagamento.
+- O convidado deixa e atualiza seu recado privado até o prazo de confirmação. Em **Recados privados**, o anfitrião pode ler, identificar o remetente e atualizar a lista. Não há envio automático de WhatsApp, e-mail ou publicação em mural.

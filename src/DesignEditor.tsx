@@ -50,7 +50,7 @@ export function DesignEditor({event,busy,save,onDirtyChange}:{event:EventData;bu
   <div className="live">
    <nav aria-label="Prévia ao vivo">{['Capa','Carta'].map((name,i)=><button key={name} aria-pressed={letter===!!i} onClick={()=>showLetter(!!i)}>{name}</button>)}</nav>
    <div className={'invitation chapter-invitation theme-'+event.theme} style={appearance(design)}>
-    {letter?<EventDetails event={draft}/>:<Cover event={draft} guest="Seu convidado" headingRef={heading}/>}
+    {letter?<EventDetails event={draft} preview/>:<Cover event={draft} guest="Seu convidado" headingRef={heading}/>}
    </div>
   </div>
  </div>

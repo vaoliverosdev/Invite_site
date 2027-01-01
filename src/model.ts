@@ -13,6 +13,33 @@ export const dateIso=(input:string)=>input?new Date(input+'-03:00').toISOString(
 export function csvCell(value:unknown){let s=String(value??'');if(/^\s*[=+\-@\t\r\n]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
 export function inviteLink(token:string){return (import.meta.env.DEV && import.meta.env.VITE_MOBILE_ORIGIN || location.origin)+location.pathname+'#t='+token}
 export function download(name:string,contents:string,type:string){const url=URL.createObjectURL(new Blob([contents],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-export function calendar(event:Invitation['event']){if(!event.start_at)return;const stamp=(d:string)=>new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');const esc=(s:string)=>s.replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/[,;]/g,'\\$&');const end=event.end_at??new Date(new Date(event.start_at).getTime()+7200000).toISOString();download('evento.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Invite Site//PT-BR','BEGIN:VEVENT','UID:'+crypto.randomUUID()+'@invite-site','DTSTAMP:'+stamp(new Date().toISOString()),'DTSTART:'+stamp(event.start_at),'DTEND:'+stamp(end),'SUMMARY:'+esc(event.title),'LOCATION:'+esc(event.venue),'END:VEVENT','END:VCALENDAR',''].join('\r\n'),'text/calendar;charset=utf-8')}
+type CalendarEvent=Invitation['event']
+function eventTimes(event:CalendarEvent){
+ const start=event.start_at?new Date(event.start_at):null
+ if(!start||!Number.isFinite(start.getTime()))return null
+ const explicitEnd=event.end_at?new Date(event.end_at):null
+ const end=explicitEnd&&Number.isFinite(explicitEnd.getTime())&&explicitEnd>start?explicitEnd:new Date(start.getTime()+7200000)
+ return {start,end}
+}
+const calendarStamp=(d:Date)=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')
+const calendarDetails=(event:CalendarEvent)=>[event.instructions,event.description].filter(s=>s.trim()).join('\n\n')
+export function googleCalendarUrl(event:CalendarEvent){
+ const times=eventTimes(event)
+ if(!times)return null
+ const url=new URL('https://calendar.google.com/calendar/r/eventedit')
+ url.search=new URLSearchParams({
+  action:'TEMPLATE',text:event.title,
+  dates:calendarStamp(times.start)+'/'+calendarStamp(times.end),
+  stz:event.timezone,etz:event.timezone,
+  location:event.venue,details:calendarDetails(event).slice(0,1800)
+ }).toString()
+ return url.href
+}
+export function calendar(event:CalendarEvent){
+ const times=eventTimes(event)
+ if(!times)return
+ const esc=(s:string)=>s.replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/[,;]/g,'\\$&')
+ download('evento.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Invite Site//PT-BR','BEGIN:VEVENT','UID:'+crypto.randomUUID()+'@invite-site','DTSTAMP:'+calendarStamp(new Date()),'DTSTART:'+calendarStamp(times.start),'DTEND:'+calendarStamp(times.end),'SUMMARY:'+esc(event.title),'LOCATION:'+esc(event.venue),'DESCRIPTION:'+esc(calendarDetails(event)),'END:VEVENT','END:VCALENDAR',''].join('\r\n'),'text/calendar;charset=utf-8')
+}
 
 export function inviteShareText(guestName:string,hostName:string,link:string){return `Oi, ${guestName}! Tenho um convite especial para você. 💌\n${link}\nCom carinho, ${hostName}`}
