@@ -20,3 +20,11 @@
  .link-box .row-actions button{width:100%;min-height:44px}
  .payment-template{width:100%}
 }
+
+.sidebar-header{display:flex;align-items:flex-start;justify-content:space-between}
+.mobile-sidebar-close,.mobile-sidebar-backdrop{display:none}
+@media(max-width:650px){
+ .mobile-sidebar-close{display:grid;place-items:center;width:44px;height:44px;margin-top:-4px}
+ .mobile-sidebar-backdrop{display:block;position:fixed;inset:0;background:#27251e66;z-index:19}
+ .sidebar.visible{overflow-y:auto}
+}
