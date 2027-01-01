@@ -252,3 +252,6 @@
 .admin-shell .danger-primary{background:#a02f28;color:white;border-color:#a02f28}
 .admin-shell .danger-primary:hover:not(:disabled){background:#87251f}
 @media(max-width:650px){.admin-shell .event-delete-confirmation .row-actions{flex-direction:column;align-items:stretch}.admin-shell .event-delete-confirmation .row-actions button{width:100%}}
+.admin-shell .send-review p{overflow-wrap:anywhere;white-space:pre-wrap}
+.admin-shell .send-review{border-left:4px solid #8d7049}
+.admin-shell .link-box .inline-link{min-height:44px;margin:0}
