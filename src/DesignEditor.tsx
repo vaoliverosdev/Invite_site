@@ -1,11 +1,11 @@
-import {useRef,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {ArrowLeft,Check,ImagePlus,Trash2} from 'lucide-react'
 import type {EventData} from './model'
 import {appearance,compress,palettes,type Design} from './design'
 import {Cover,EventDetails} from './invitation/InvitationView'
 import './design.css'
 
-export function DesignEditor({event,busy,save}:{event:EventData;busy:boolean;save:(value:Design|null)=>Promise<void>}){
+export function DesignEditor({event,busy,save,onDirtyChange}:{event:EventData;busy:boolean;onDirtyChange:(dirty:boolean)=>void;save:(value:Design|null)=>Promise<void>}){
  const [background,accent]=palettes[event.theme]
  const defaults:Design={background,accent,font:'classic',photos:[]}
  const [design,set]=useState<Design|null>(event.design??null)
@@ -14,6 +14,9 @@ export function DesignEditor({event,busy,save}:{event:EventData;busy:boolean;sav
  const d=design??defaults
  const patch=(change:Partial<Design>)=>set({...d,...change})
  const draft={...event,design}
+ const dirty=JSON.stringify(design)!==JSON.stringify(event.design??null)
+ useEffect(()=>{onDirtyChange(dirty);return()=>onDirtyChange(false)},[dirty,onDirtyChange])
+ useEffect(()=>{if(!dirty)return;const warnBeforeClose=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue=''};window.addEventListener('beforeunload',warnBeforeClose);return()=>window.removeEventListener('beforeunload',warnBeforeClose)},[dirty])
  async function add(files:File[]){
   if(!files.length)return
   if(files.length+d.photos.length>3){warn('Escolha até três fotos ao todo.');return}
@@ -28,7 +31,7 @@ export function DesignEditor({event,busy,save}:{event:EventData;busy:boolean;sav
  return <div className="studio">
   <fieldset className="panel tools" disabled={busy||loading||event.status==='archived'}>
    <h2>Personalizar convite</h2>
-   <p>Veja a prévia enquanto edita. As mudanças só aparecem para os convidados depois de salvar.</p>
+   <p>Veja a prévia enquanto edita. As mudanças só aparecem para os convidados depois de salvar.</p>{dirty&&<p className="dirty-design" role="status">Personalização alterada · salve para aplicar.</p>}
    <div className="colors">{(['background','accent'] as const).map(key=><label key={key}>{key==='background'?'Fundo':'Destaque'}<input type="color" value={d[key]} onChange={e=>patch({[key]:e.target.value})}/></label>)}</div>
    <small>Se faltar contraste, o texto muda para branco ou preto.</small>
    <label>Fonte dos títulos<select value={d.font} onChange={e=>patch({font:e.target.value as Design['font']})}>

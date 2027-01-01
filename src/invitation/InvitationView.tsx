@@ -1,6 +1,6 @@
 import {appearance} from '../design'
 import {useEffect, useRef, useState} from 'react'
-import {ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Check, ExternalLink, Eye, Gift as GiftIcon, Heart, MapPin, X} from 'lucide-react'
+import {ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Check, ExternalLink, Eye, Gift as GiftIcon, Heart, Info, MapPin, X} from 'lucide-react'
 import {guestAction} from '../api'
 import {brl, calendar, formatDate, safeUrl, type Invitation, type Status} from '../model'
 import {coverDate, romanAge} from './presentation'
@@ -111,10 +111,11 @@ export function EventDetails({event}:{event:Event}) {
   </section>
 }
 
-function RSVP({data, companions, setCompanions, disabled, act}: {data:Invitation; companions:number;setCompanions:(n:number)=>void;disabled:boolean;act:Act}) {
+export function RSVP({data, companions, setCompanions, disabled, act}: {data:Invitation; companions:number;setCompanions:(n:number)=>void;disabled:boolean;act:Act}) {
   return <section id="confirmacao" tabIndex={-1} className="chapter-section chapter-rsvp">
     <div className="rsvp-intro"><Heart size={26} strokeWidth={1.2}/><h2>Você vem?</h2><p>Vai ser especial compartilhar esse dia com você.</p>{data.event.rsvp_deadline_at&&<p className="deadline">Responda até {formatDate(data.event.rsvp_deadline_at,data.event.timezone)}.</p>}</div>
     <div className="chapter-rsvp-box">
+      {data.event.instructions.trim()&&<aside className="rsvp-instructions"><Info size={20} aria-hidden="true"/><div><strong>Antes de confirmar</strong><p>{data.event.instructions}</p></div></aside>}
       {data.guest.rsvp_status!=='pending'&&<div className={'chapter-status '+data.guest.rsvp_status} role="status"><Check size={19}/><div><strong>{data.guest.rsvp_status==='confirmed'?'Presença confirmada!':'Sua ausência foi registrada.'}</strong>{data.can_respond&&<small>Você pode alterar sua resposta abaixo.</small>}</div></div>}
       {data.can_respond?<>{data.guest.max_companions>0?<><label htmlFor="companions">Acompanhantes</label><select id="companions" value={companions} onChange={e=>setCompanions(Number(e.target.value))} disabled={disabled}>{Array.from({length:data.guest.max_companions+1},(_,i)=><option key={i} value={i}>{i===0?'Só eu':i+' acompanhante'+(i>1?'s':'')}</option>)}</select></>:<p>Convite individual.</p>}
         <button className="primary" disabled={disabled} onClick={()=>act('rsvp',{status:'confirmed',companions})}><Check size={19}/> {data.guest.rsvp_status==='confirmed'?'Atualizar minha presença':'Sim, estarei lá!'}</button>

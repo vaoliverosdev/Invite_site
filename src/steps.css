@@ -12,3 +12,11 @@
 .admin-top{flex-wrap:wrap}
 .admin-main .inline-form{grid-template-columns:1fr}
 }
+
+.payment-template{justify-self:start;font-size:.85rem}
+.link-box .row-actions{gap:8px}
+@media(max-width:650px){
+ .link-box .row-actions{flex-direction:column;align-items:stretch}
+ .link-box .row-actions button{width:100%;min-height:44px}
+ .payment-template{width:100%}
+}

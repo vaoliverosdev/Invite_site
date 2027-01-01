@@ -63,3 +63,9 @@ O convite público e a prévia do organizador agora compartilham o mesmo visual 
 Para visualizar, acesse `/#demo`. A demonstração apresenta o conceito Capítulo XIX, sem inventar data ou endereço; o convite real usa os campos cadastrados no evento. Nenhuma migration ou nova variável de ambiente é necessária. Fotos, editor visual avançado, trilha sonora e álbum continuam em etapas futuras.
 
 Verificação local: `npm run build` e `npm test`. Checklist manual: abrir/pular/rever o envelope, confirmar com acompanhante, reservar e cancelar presente, recusar (libera as reservas), enviar e editar recado; conferir em mobile e desktop, com movimento reduzido, prévia privada e um convite real de teste.
+
+## Preparação do convite real
+
+No painel, crie o evento, preencha data, local e prazo de confirmação, e informe em **Orientações para convidados** o valor e a forma de pagamento confirmados. Há uma sugestão de texto editável para um rodízio; ela nunca é aplicada automaticamente. As orientações também aparecem antes do botão de confirmação, mesmo se o convidado usar o atalho da capa.
+
+Personalize cores, fonte e fotos, salve, revise e publique. Em Convidados, gere um link por pessoa; copie ou abra a opção de compartilhamento do dispositivo. Se ela não estiver disponível, copie a mensagem pronta. Escolha manualmente o destinatário e mantenha os links individuais privados. Nenhuma mensagem é enviada automaticamente.

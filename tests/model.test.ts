@@ -1,3 +1,6 @@
 import {describe,it,expect} from 'vitest'
 import {totals,csvCell,safeUrl,dateIso,dateInput,type Guest} from '../src/model'
 describe('Helpers',()=>{it('counts active people separately',()=>{const guests=[{active:true,rsvp_status:'confirmed',companions:2},{active:true,rsvp_status:'pending',companions:0},{active:false,rsvp_status:'confirmed',companions:1}] as Guest[];expect(totals(guests)).toEqual({total:2,confirmed:1,declined:0,pending:1,people:3})});it('blocks executable links and CSV formula injection',()=>{expect(safeUrl('javascript:alert(1)')).toBe(null);expect(safeUrl('https://example.com')).toBe('https://example.com/');expect(csvCell('=SUM(A1)')).toBe('"\'=SUM(A1)"')});it('converts Brasilia datetime',()=>{expect(dateIso('2027-01-15T19:00')).toBe('2027-01-15T22:00:00.000Z');expect(dateInput('2027-01-15T22:00:00.000Z')).toBe('2027-01-15T19:00')})})
+
+import {inviteShareText} from '../src/model'
+it('builds a personal share message with exactly the individual link',()=>{const link='https://example.invalid/#t=test-only';const text=inviteShareText('Pessoa de teste','Anfitrião',link);expect(text).toContain('Pessoa de teste');expect(text).toContain('Anfitrião');expect(text.split(link)).toHaveLength(2)})
