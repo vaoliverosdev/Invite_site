@@ -3,11 +3,13 @@ import type {Invitation} from './model'
 const url=import.meta.env.VITE_SUPABASE_URL
 const key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 export const supabase=url&&key&&!url.includes('YOUR_PROJECT')?createClient(url,key):null
+export class EdgeError extends Error {constructor(public readonly status:number,message:string){super(message);this.name='EdgeError'}}
+export const invalidInvite=(error:unknown)=>error instanceof EdgeError&&error.status===404
 export async function edge(body:Record<string,unknown>,jwt?:string){
  if(!supabase)throw new Error('Conecte o Supabase para utilizar o modo real.')
  const response=await fetch(url.replace(/\/$/,'')+'/functions/v1/invitation',{method:'POST',headers:{'Content-Type':'application/json',apikey:key,...(jwt?{Authorization:'Bearer '+jwt}:{})},body:JSON.stringify(body),cache:'no-store',referrerPolicy:'no-referrer'})
  const data=await response.json().catch(()=>null)
- if(!response.ok)throw new Error(data?.error||'Não foi possível concluir. Tente novamente.')
+ if(!response.ok)throw new EdgeError(response.status,data?.error||'Não foi possível concluir. Tente novamente.')
  return data
 }
 export const guestAction=(token:string,action:string,data:Record<string,unknown>={})=>edge({token,action,...data}) as Promise<Invitation>

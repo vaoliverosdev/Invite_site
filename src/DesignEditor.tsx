@@ -16,7 +16,6 @@ export function DesignEditor({event,busy,save,onDirtyChange}:{event:EventData;bu
  const draft={...event,design}
  const dirty=JSON.stringify(design)!==JSON.stringify(event.design??null)
  useEffect(()=>{onDirtyChange(dirty);return()=>onDirtyChange(false)},[dirty,onDirtyChange])
- useEffect(()=>{if(!dirty)return;const warnBeforeClose=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue=''};window.addEventListener('beforeunload',warnBeforeClose);return()=>window.removeEventListener('beforeunload',warnBeforeClose)},[dirty])
  async function add(files:File[]){
   if(!files.length)return
   if(files.length+d.photos.length>3){warn('Escolha até três fotos ao todo.');return}

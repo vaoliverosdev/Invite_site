@@ -1,12 +1,12 @@
 import {appearance} from '../design'
 import {useEffect, useRef, useState} from 'react'
 import {ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Check, ExternalLink, Eye, Gift as GiftIcon, Heart, Info, MapPin, MessageCircle, X} from 'lucide-react'
-import {guestAction} from '../api'
+import {guestAction,invalidInvite} from '../api'
 import {brl, calendar, googleCalendarUrl, formatDate, safeUrl, type Invitation, type Status} from '../model'
 import {coverDate, romanAge} from './presentation'
 
 type Event = Invitation['event']
-type Props = {initial: Invitation; token?: string; preview?: boolean; isDemo?: boolean; onExitPreview?: ()=>void; previewStart?: string}
+type Props = {initial: Invitation; token?: string; preview?: boolean; isDemo?: boolean; onExitPreview?: ()=>void; previewStart?: string; onUnavailable?: (message:string)=>void}
 type Act = (action: string, payload?: Record<string, unknown>) => Promise<void>
 
 function Constellation() {
@@ -125,7 +125,7 @@ export function RSVP({data, companions, setCompanions, disabled, act}: {data:Inv
     <div className="rsvp-intro"><Heart size={26} strokeWidth={1.2}/><h2>Você vem?</h2><p>Vai ser especial compartilhar esse dia com você.</p>{data.event.rsvp_deadline_at&&<p className="deadline">Responda até {formatDate(data.event.rsvp_deadline_at,data.event.timezone)}.</p>}</div>
     <div className="chapter-rsvp-box">
       {data.event.instructions.trim()&&<aside className="rsvp-instructions"><Info size={20} aria-hidden="true"/><div><strong>Antes de confirmar</strong><p>{data.event.instructions}</p></div></aside>}
-      {data.guest.rsvp_status!=='pending'&&<div className={'chapter-status '+data.guest.rsvp_status} role="status"><Check size={19}/><div><strong>{data.guest.rsvp_status==='confirmed'?'Presença confirmada!':'Sua ausência foi registrada.'}</strong>{data.can_respond&&<small>Você pode alterar sua resposta abaixo.</small>}</div></div>}
+      {data.guest.rsvp_status!=='pending'&&<div className={'chapter-status '+data.guest.rsvp_status} role="status">{data.guest.rsvp_status==='confirmed'?<Check size={19}/>:<X size={19}/>}<div><strong>{data.guest.rsvp_status==='confirmed'?'Presença confirmada!':'Sua ausência foi registrada.'}</strong>{data.can_respond&&<small>Você pode alterar sua resposta abaixo.</small>}</div></div>}
       {data.can_respond?<>{data.guest.max_companions>0?<><label htmlFor="companions">Acompanhantes</label><select id="companions" value={companions} onChange={e=>setCompanions(Number(e.target.value))} disabled={disabled}>{Array.from({length:data.guest.max_companions+1},(_,i)=><option key={i} value={i}>{i===0?'Só eu':i+' acompanhante'+(i>1?'s':'')}</option>)}</select></>:<p>Convite individual.</p>}
         <button className="primary" disabled={disabled} onClick={()=>act('rsvp',{status:'confirmed',companions})}><Check size={19}/> {data.guest.rsvp_status==='confirmed'?'Atualizar minha presença':'Sim, estarei lá!'}</button>
         <button className="outline" disabled={disabled} onClick={()=>act('rsvp',{status:'declined',companions:0})}>Não poderei ir</button>
@@ -144,10 +144,10 @@ export function Gifts({data,disabled,act}:{data:Invitation;disabled:boolean;act:
 }
 
 export function GuestMessage({data,message,setMessage,disabled,preview,isDemo,act}:{data:Invitation;message:string;setMessage:(value:string)=>void;disabled:boolean;preview:boolean;isDemo:boolean;act:Act}) {
- return <section id="recado" tabIndex={-1} className="chapter-section chapter-message"><div><Heart size={24} strokeWidth={1.3}/><h2>Deixe um<br/>pedacinho de você.</h2><p>Seu recado fica no painel privado de {data.event.host_name}. Ele não aparece aos demais convidados e não é enviado por WhatsApp nem e-mail.</p>{!data.can_respond&&<p>O prazo para editar o recado terminou.</p>}</div><form onSubmit={e=>{e.preventDefault();if(message.trim())void act('message',{content:message.trim()})}}>{data.message&&<p className="message-saved" role="status"><Check size={17}/> {isDemo?'Recado simulado.':'Seu recado já está salvo no painel do organizador.'}</p>}{preview&&<p>Prévia privada: o recado não será enviado.</p>}<label htmlFor="message">Seu recado para {data.event.host_name}</label><textarea id="message" value={message} onChange={e=>setMessage(e.target.value)} maxLength={1000} placeholder="Escreva aqui..." required disabled={disabled||!data.can_respond}/><button className="outline" disabled={disabled||!data.can_respond||!message.trim()}>{data.message?'Atualizar recado':'Enviar recado ao anfitrião'} <ArrowRight size={17}/></button></form></section>
+ return <section id="recado" tabIndex={-1} className="chapter-section chapter-message"><div><Heart size={24} strokeWidth={1.3}/><h2>Deixe um<br/>pedacinho de você.</h2><p>Seu recado fica no painel privado de {data.event.host_name}. Ele não aparece aos demais convidados e não é enviado por WhatsApp nem e-mail.</p>{!data.can_respond&&<p>O prazo para editar o recado terminou.</p>}</div><form onSubmit={e=>{e.preventDefault();if(message.trim())void act('message',{content:message.trim()})}}>{data.message&&<p className="message-saved" role="status"><Check size={17}/> {isDemo?'Recado simulado.':'Seu recado já está salvo no painel do organizador.'}</p>}{preview&&<p>Prévia privada: o recado não será enviado.</p>}<label htmlFor="message">Seu recado para {data.event.host_name}</label><textarea id="message" value={message} onChange={e=>setMessage(e.target.value)} maxLength={1000} placeholder="Escreva aqui..." required disabled={disabled||!data.can_respond}/><small className="message-counter">{message.length}/1000 caracteres</small><button className="outline" disabled={disabled||!data.can_respond||!message.trim()}>{data.message?'Atualizar recado':'Enviar recado ao anfitrião'} <ArrowRight size={17}/></button></form></section>
 }
 
-export function InvitationView({initial,token,preview=false,isDemo=false,onExitPreview,previewStart}:Props) {
+export function InvitationView({initial,token,preview=false,isDemo=false,onExitPreview,previewStart,onUnavailable}:Props) {
   const [data,setData]=useState(initial),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
   const [companions,setCompanions]=useState(initial.guest.companions),[message,setMessage]=useState(initial.message||'')
   const [stage,setStage]=useState<'closed'|'opening'|'open'>(preview&&previewStart?'open':'closed')
@@ -174,7 +174,13 @@ export function InvitationView({initial,token,preview=false,isDemo=false,onExitP
       if(action==='rsvp')setCompanions(result.guest.companions)
       if(action==='message')setMessage(result.message||'')
       setNotice(isDemo?'Simulação concluída — nenhum dado real foi salvo.':action==='rsvp'?'Sua resposta foi salva!':action==='message'?'Recado salvo no painel do organizador.':'Lista atualizada.')
-    }catch(e){setError(e instanceof Error?e.message:'Algo deu errado.');if(token)try{const r=await guestAction(token,'view');setData(r);setCompanions(r.guest.companions)}catch{/* preserve last known result */}}
+    }catch(e){
+      const message=e instanceof Error?e.message:'Algo deu errado.'
+      if(token&&invalidInvite(e)){onUnavailable?.(message);return}
+      setError(message)
+      if(token)try{const r=await guestAction(token,'view');setData(r);setCompanions(r.guest.companions)}
+      catch(refreshError){if(invalidInvite(refreshError)){onUnavailable?.(refreshError instanceof Error?refreshError.message:message);return}}
+    }
     finally{requestLock.current=false;setBusy(false)}
   }
   return <main style={appearance(data.event.design)} className={'invitation chapter-invitation theme-'+data.event.theme}>

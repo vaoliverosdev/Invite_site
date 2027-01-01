@@ -74,3 +74,9 @@ Personalize cores, fonte e fotos, salve, revise e publique. Em Convidados, gere 
 - O botão **Adicionar ao Google Agenda** abre o editor de evento preenchido; o convidado confirma em Salvar. O botão separado de arquivo .ics é uma alternativa para outras agendas. Sem término informado, os dois sugerem duas horas, editáveis no calendário. Não enviamos o link individual do convite em parâmetros do calendário.
 - Em **Sugestões de presentes**, cadastre opcionalmente nome, descrição, valor aproximado e link do produto. A seção do convidado aparece apenas quando ativada e existe pelo menos um item visível; a prévia da lista usa os itens salvos. Consulte ou reserve conforme a configuração; não há integração de pagamento.
 - O convidado deixa e atualiza seu recado privado até o prazo de confirmação. Em **Recados privados**, o anfitrião pode ler, identificar o remetente e atualizar a lista. Não há envio automático de WhatsApp, e-mail ou publicação em mural.
+
+### Revisão final
+- Links de convidados são isolados por token; trocar para um link inválido ou perder a autorização durante uma ação retira imediatamente os dados anteriores da tela.
+- Os formulários do organizador protegem rascunhos não salvos ao navegar ou recarregar. Se a gravação for confirmada mas a atualização da lista falhar, o painel informa a diferença, sem incentivar repetir a operação.
+- Correções de RSVP permitem escolher a resposta, acompanhantes dentro do limite e registrar o motivo. Limites não podem ficar abaixo de acompanhantes já confirmados.
+- Ao reagendar um evento, links não revogados e ainda válidos acompanham o novo término (ou início, se não houver término), mais 24 horas. Links revogados, inativos ou já expirados não são reativados; emita novos quando necessário. Informe os convidados sobre alterações.
