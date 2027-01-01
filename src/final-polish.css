@@ -238,3 +238,17 @@
 .admin-shell .dashboard-grid{gap:14px}
 @media(min-width:801px){.chapter-invitation .gift-grid .gift-card:only-child{max-width:540px;width:100%}}
 @media(max-width:360px){.chapter-invitation .calendar-actions .outline{gap:6px;padding-inline:9px;font-size:.83rem;flex-wrap:nowrap}.chapter-invitation .calendar-actions .outline svg{flex:none}}
+
+/* Explicit, scoped event deletion confirmation. */
+.admin-shell .danger-outline{color:#a02f28;border-color:#d8a7a4}
+.admin-shell .danger-outline:hover:not(:disabled){background:#fff2f0}
+.admin-shell .event-delete-confirmation{margin-top:16px;border-color:#d8a7a4;background:#fff8f7;color:#492420}
+.admin-shell .event-delete-confirmation h2{display:flex;align-items:flex-start;gap:8px;color:#8f2923}
+.admin-shell .event-delete-confirmation h2 svg{flex:none}
+.admin-shell .event-delete-confirmation p{color:#633c38}
+.admin-shell .delete-event-identification{padding:12px;border:1px solid #e4ccca;background:#fff;border-radius:7px;display:grid;gap:5px;overflow-wrap:anywhere;margin:12px 0}
+.admin-shell .delete-event-identification small,.admin-shell .delete-event-counts{color:#72504c;font-size:.84rem}
+.admin-shell .event-delete-confirmation input{background:#fff;border-color:#c8aeab;color:#492420}
+.admin-shell .danger-primary{background:#a02f28;color:white;border-color:#a02f28}
+.admin-shell .danger-primary:hover:not(:disabled){background:#87251f}
+@media(max-width:650px){.admin-shell .event-delete-confirmation .row-actions{flex-direction:column;align-items:stretch}.admin-shell .event-delete-confirmation .row-actions button{width:100%}}

@@ -80,3 +80,5 @@ Personalize cores, fonte e fotos, salve, revise e publique. Em Convidados, gere 
 - Os formulários do organizador protegem rascunhos não salvos ao navegar ou recarregar. Se a gravação for confirmada mas a atualização da lista falhar, o painel informa a diferença, sem incentivar repetir a operação.
 - Correções de RSVP permitem escolher a resposta, acompanhantes dentro do limite e registrar o motivo. Limites não podem ficar abaixo de acompanhantes já confirmados.
 - Ao reagendar um evento, links não revogados e ainda válidos acompanham o novo término (ou início, se não houver término), mais 24 horas. Links revogados, inativos ou já expirados não são reativados; emita novos quando necessário. Informe os convidados sobre alterações.
+
+- Em **Visão geral → Detalhes do evento → Excluir evento**, o organizador pode apagar um rascunho, evento publicado ou arquivado. A confirmação exige o nome exato do evento selecionado. O servidor verifica a propriedade, exclui os dados relacionados em uma transação e invalida os links desse evento. A operação não é reversível pelo painel; arquivar continua disponível para preservar um evento publicado.

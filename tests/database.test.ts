@@ -3,6 +3,7 @@ import {PGlite} from '@electric-sql/pglite'
 import migration from '../supabase/migrations/20261229002337_initial.sql?raw'
 import designMigration from '../supabase/migrations/20261229012454_invite_design.sql?raw'
 import expiryMigration from '../supabase/migrations/20270101183313_reschedule_active_invites_expiry.sql?raw'
+import deleteMigration from '../supabase/migrations/20270101185335_owner_confirmed_event_deletion.sql?raw'
 const A='00000000-0000-4000-8000-000000000001',B='00000000-0000-4000-8000-000000000002'
 const hash1='a'.repeat(64),hash2='b'.repeat(64),hash3='c'.repeat(64)
 let db:PGlite,eid:string,g1:string,g2:string,gift:string
@@ -11,7 +12,7 @@ async function admin(action:string,data:Record<string,unknown>){return (await db
 async function guest(hash:string,action:string,data:Record<string,unknown>={}){return (await db.query<{result:any}>('select public.invitation_action($1,$2,$3::jsonb) result',[hash,action,JSON.stringify(data)])).rows[0].result}
 async function issue(id:string,hash:string){return db.query('select public.issue_invite($1,$2,$3)',[A,id,hash])}
 describe('PostgreSQL / MVP security and persistence',()=>{
- beforeAll(async()=>{db=new PGlite();await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;insert into auth.users values ('${A}'), ('${B}');`);await db.exec(migration);await db.exec(designMigration);await db.exec(expiryMigration)},30000)
+ beforeAll(async()=>{db=new PGlite();await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;insert into auth.users values ('${A}'), ('${B}');`);await db.exec(migration);await db.exec(designMigration);await db.exec(expiryMigration);await db.exec(deleteMigration)},30000)
  afterAll(async()=>{await db?.close()})
  it('creates an event and denies publishing incomplete draft',async()=>{await as('authenticated',A);eid=(await admin('create_event',{title:'Teste',host_name:'Demo',age:19})).id;await expect(admin('publish',{event_id:eid})).rejects.toThrow();await admin('save_event',{event_id:eid,title:'Teste',host_name:'Demo',age:19,description:'Teste',venue:'Local de teste',instructions:'Cada convidado paga seu próprio rodízio.',start_at:'2099-01-10T20:00:00Z',rsvp_deadline_at:'2099-01-09T20:00:00Z',timezone:'America/Sao_Paulo',theme:'midnight',reservations_enabled:true,gifts_enabled:true});g1=(await admin('add_guest',{event_id:eid,name:'Pessoa A',max_companions:1})).id;g2=(await admin('add_guest',{event_id:eid,name:'Pessoa B'})).id;gift=(await admin('save_gift',{event_id:eid,name:'Livro'})).id})
  it('isolates organizers and denies direct anon/privileged RPC access',async()=>{await as('authenticated',B);expect((await db.query('select * from public.events')).rows).toHaveLength(0);await expect(admin('archive',{event_id:eid})).rejects.toThrow('NOT_FOUND');await expect(db.query("update public.guests set rsvp_status='confirmed'")).rejects.toThrow();await expect(guest(hash1,'view')).rejects.toThrow('permission denied');await as('anon');await expect(db.query('select * from public.guests')).rejects.toThrow('permission denied')})
@@ -81,4 +82,70 @@ describe('PostgreSQL / MVP security and persistence',()=>{
   await as('anon');await expect(admin('save_event',proposed)).rejects.toThrow('permission denied')
  })
  it('enforces deadline and archive',async()=>{await as('authenticated',A);await admin('save_event',{event_id:eid,title:'Teste',host_name:'Demo',age:19,description:'Teste',venue:'Local de teste',start_at:'2099-01-10T20:00:00Z',rsvp_deadline_at:'2000-01-01T00:00:00Z',timezone:'America/Sao_Paulo',theme:'midnight',reservations_enabled:true,gifts_enabled:true});await as('service_role');await expect(guest(hash3,'rsvp',{status:'confirmed',companions:0})).rejects.toThrow('RSVP_CLOSED');expect((await guest(hash3,'view')).can_respond).toBe(false);await as('authenticated',A);await admin('archive',{event_id:eid});await as('service_role');await expect(guest(hash3,'view')).rejects.toThrow('INVITE_UNAVAILABLE')})
+ it('permanently deletes only an explicitly confirmed event owned by the organizer, including all dependent records and invite tokens',async()=>{
+  const title='Evento fictício para exclusão'
+  const details={title,host_name:'Demo',description:'Teste',venue:'Local fictício',start_at:'2099-01-21T22:00:00Z',end_at:null,rsvp_deadline_at:'2099-01-20T22:00:00Z',timezone:'America/Sao_Paulo',theme:'midnight',gifts_enabled:true,reservations_enabled:true}
+  await as('authenticated',A)
+  const removed=(await admin('create_event',details)).id
+  await admin('save_event',{...details,event_id:removed})
+  const guestId=(await admin('add_guest',{event_id:removed,name:'Pessoa fictícia',max_companions:1})).id
+  const giftId=(await admin('save_gift',{event_id:removed,name:'Presente fictício'})).id
+  const design={background:'#102233',accent:'#ffeebb',font:'modern',photos:['data:image/jpeg;base64,/9j/AA==']}
+  await db.query('select public.save_design($1,$2::jsonb)',[removed,JSON.stringify(design)])
+  await admin('publish',{event_id:removed})
+  await as('service_role')
+  const removeHash='2'.repeat(64),survivorHash='3'.repeat(64)
+  await issue(guestId,removeHash)
+  await guest(removeHash,'rsvp',{status:'confirmed',companions:1})
+  await guest(removeHash,'reserve',{gift_id:giftId})
+  await guest(removeHash,'message',{content:'Recado fictício'})
+  await db.query('select public.invite_rate($1,false)',[removeHash]);await db.query('select public.invite_rate($1,true)',[removeHash])
+  await as('authenticated',B)
+  const survivor=(await admin('create_event',{...details,title:'Evento que deve permanecer'})).id
+  await admin('save_event',{...details,event_id:survivor,title:'Evento que deve permanecer'})
+  const survivorGuest=(await admin('add_guest',{event_id:survivor,name:'Pessoa que permanece'})).id
+  await admin('publish',{event_id:survivor})
+  await as('service_role')
+  await db.query('select public.issue_invite($1,$2,$3)',[B,survivorGuest,survivorHash])
+  await db.query('select public.invite_rate($1,false)',[survivorHash])
+  const request={event_id:removed,confirmation:title,permanent:true}
+  await as('authenticated',B)
+  await expect(admin('delete_event',request)).rejects.toThrow('NOT_FOUND')
+  await as('anon');await expect(admin('delete_event',request)).rejects.toThrow('permission denied')
+  await as('authenticated',A)
+  await expect(db.query('delete from public.events where id=$1',[removed])).rejects.toThrow('permission denied')
+  await expect(admin('delete_event',{event_id:removed,confirmation:title})).rejects.toThrow('CONFIRM_DELETE_EVENT')
+  await expect(admin('delete_event',{...request,permanent:false})).rejects.toThrow('CONFIRM_DELETE_EVENT')
+  await expect(admin('delete_event',{...request,confirmation:'Outro título'})).rejects.toThrow('CONFIRM_DELETE_EVENT')
+  await expect(admin('delete_event',{event_id:survivor,confirmation:'Evento que deve permanecer',permanent:true})).rejects.toThrow('NOT_FOUND')
+  await as('service_role')
+  expect((await guest(removeHash,'view')).message).toBe('Recado fictício')
+  expect((await guest(removeHash,'view')).gifts[0].mine).toBe(true)
+  const survivingBefore=await guest(survivorHash,'view')
+  await as('authenticated',A)
+  expect(await admin('delete_event',request)).toEqual({deleted:true,id:removed})
+  expect((await db.query('select id from public.events where id=$1',[removed])).rows).toHaveLength(0)
+  await expect(admin('delete_event',request)).rejects.toThrow('NOT_FOUND')
+  await as('service_role')
+  await expect(guest(removeHash,'view')).rejects.toThrow('INVITE_UNAVAILABLE')
+  await expect(guest(removeHash,'rsvp',{status:'confirmed',companions:0})).rejects.toThrow('INVITE_UNAVAILABLE')
+  expect(await guest(survivorHash,'view')).toEqual(survivingBefore)
+  await db.exec('reset role')
+  for(const table of ['guests','gifts','gift_reservations','messages','audit_events'])expect((await db.query('select * from public.'+table+' where event_id=$1',[removed])).rows).toHaveLength(0)
+  expect((await db.query('select * from private.invite_tokens where guest_id=$1',[guestId])).rows).toHaveLength(0)
+  expect((await db.query('select * from private.rate_limits where bucket in ($1,$2)',[removeHash+':read',removeHash+':write'])).rows).toHaveLength(0)
+  expect((await db.query('select * from private.rate_limits where bucket=$1',[survivorHash+':read'])).rows).toHaveLength(1)
+  expect((await db.query('select id from public.events where id in ($1,$2)',[eid,survivor])).rows).toHaveLength(2)
+ })
+ it('supports confirmed deletion of drafts and archived events',async()=>{
+  await as('authenticated',A)
+  for(const archived of [false,true]){
+   const title=archived?'Arquivo fictício':'Rascunho fictício'
+   const id=(await admin('create_event',{title,host_name:'Demo'})).id
+   if(archived)await admin('archive',{event_id:id})
+   expect(await admin('delete_event',{event_id:id,confirmation:title,permanent:true})).toEqual({deleted:true,id})
+   expect((await db.query('select id from public.events where id=$1',[id])).rows).toHaveLength(0)
+  }
+ })
+
 })
