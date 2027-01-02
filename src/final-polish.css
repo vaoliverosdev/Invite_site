@@ -255,3 +255,9 @@
 .admin-shell .send-review p{overflow-wrap:anywhere;white-space:pre-wrap}
 .admin-shell .send-review{border-left:4px solid #8d7049}
 .admin-shell .link-box .inline-link{min-height:44px;margin:0}
+.admin-shell .batch-toggle{margin-bottom:14px}
+.batch{display:grid;gap:12px;min-width:0;background:#f7f5ef;padding:16px;border-radius:8px}
+.batch textarea{min-height:160px;font-size:16px;background:white}
+.batch ol{padding:0;max-height:270px;overflow:auto;margin:0}
+.batch li{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:9px 0;border-bottom:1px solid #dedbd2;overflow-wrap:anywhere}
+.batch p{font-size:.9rem;margin:0}

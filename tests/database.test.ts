@@ -1,3 +1,4 @@
+import delivery from '../supabase/migrations/20270102003824_guest_delivery.sql?raw'
 import {beforeAll,afterAll,describe,it,expect} from 'vitest'
 import {PGlite} from '@electric-sql/pglite'
 import migration from '../supabase/migrations/20261229002337_initial.sql?raw'
@@ -12,11 +13,26 @@ async function admin(action:string,data:Record<string,unknown>){return (await db
 async function guest(hash:string,action:string,data:Record<string,unknown>={}){return (await db.query<{result:any}>('select public.invitation_action($1,$2,$3::jsonb) result',[hash,action,JSON.stringify(data)])).rows[0].result}
 async function issue(id:string,hash:string){return db.query('select public.issue_invite($1,$2,$3)',[A,id,hash])}
 describe('PostgreSQL / MVP security and persistence',()=>{
- beforeAll(async()=>{db=new PGlite();await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;insert into auth.users values ('${A}'), ('${B}');`);await db.exec(migration);await db.exec(designMigration);await db.exec(expiryMigration);await db.exec(deleteMigration)},30000)
+ beforeAll(async()=>{db=new PGlite();await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;insert into auth.users values ('${A}'), ('${B}');`);await db.exec(migration);await db.exec(designMigration);await db.exec(expiryMigration);await db.exec(deleteMigration);await db.exec(delivery)},30000)
  afterAll(async()=>{await db?.close()})
  it('creates an event and denies publishing incomplete draft',async()=>{await as('authenticated',A);eid=(await admin('create_event',{title:'Teste',host_name:'Demo',age:19})).id;await expect(admin('publish',{event_id:eid})).rejects.toThrow();await admin('save_event',{event_id:eid,title:'Teste',host_name:'Demo',age:19,description:'Teste',venue:'Local de teste',instructions:'Cada convidado paga seu próprio rodízio.',start_at:'2099-01-10T20:00:00Z',rsvp_deadline_at:'2099-01-09T20:00:00Z',timezone:'America/Sao_Paulo',theme:'midnight',reservations_enabled:true,gifts_enabled:true});g1=(await admin('add_guest',{event_id:eid,name:'Pessoa A',max_companions:1})).id;g2=(await admin('add_guest',{event_id:eid,name:'Pessoa B'})).id;gift=(await admin('save_gift',{event_id:eid,name:'Livro'})).id})
  it('isolates organizers and denies direct anon/privileged RPC access',async()=>{await as('authenticated',B);expect((await db.query('select * from public.events')).rows).toHaveLength(0);await expect(admin('archive',{event_id:eid})).rejects.toThrow('NOT_FOUND');await expect(db.query("update public.guests set rsvp_status='confirmed'")).rejects.toThrow();await expect(guest(hash1,'view')).rejects.toThrow('permission denied');await as('anon');await expect(db.query('select * from public.guests')).rejects.toThrow('permission denied')})
  it('issues tokens, hides draft, publishes, returns minimal view',async()=>{await as('service_role');await issue(g1,hash1);await issue(g2,hash2);await expect(guest(hash1,'view')).rejects.toThrow('INVITE_UNAVAILABLE');await as('authenticated',A);await admin('publish',{event_id:eid});await as('service_role');const view=await guest(hash1,'view');expect(view.guest.name).toBe('Pessoa A');expect(view.guest.id).toBeUndefined();expect(view.event.owner_id).toBeUndefined();expect(view.gifts).toHaveLength(1);expect(view.event.instructions).toBe('Cada convidado paga seu próprio rodízio.')})
+ it('imports once, rejects bad batches atomically and tracks only the current link',async()=>{
+  const batch={event_id:eid,rows:['Ana','ANA','Pessoa A'].map(name=>({name,max_companions:2}))}
+  await as('authenticated',B);await expect(admin('bulk_guests',batch)).rejects.toThrow('NOT_FOUND')
+  await as('authenticated',A)
+  await expect(admin('bulk_guests',{...batch,rows:[...batch.rows,{name:'B',max_companions:11}]})).rejects.toThrow('INVALID_BATCH')
+  expect(await admin('bulk_guests',batch)).toEqual({added:1})
+  expect(await admin('bulk_guests',batch)).toEqual({added:0})
+  const meta=async()=> (await admin('metadata',{event_id:eid})).find((m:any)=>m.guest_id===g1)
+  const args={event_id:eid,guest_id:g1,issued_at:(await meta()).issued_at,sent:true}
+  await admin('mark_sent',args);expect((await meta()).sent_at).toBeTruthy()
+  await admin('mark_sent',{...args,sent:false});expect((await meta()).sent_at).toBeNull()
+  await admin('mark_sent',args);await as('service_role');await issue(g1,hash1)
+  await as('authenticated',A);expect((await meta()).sent_at).toBeNull()
+  await expect(admin('mark_sent',args)).rejects.toThrow('STALE_LINK')
+ })
  it('restricts design changes to owner and returns the design to a valid guest',async()=>{
   const design={background:'#102233',accent:'#ffeebb',font:'modern',photos:['data:image/jpeg;base64,/9j/AA==']}
   const save=(d:unknown)=>db.query('select public.save_design($1,$2::jsonb)',[eid,JSON.stringify(d)])
