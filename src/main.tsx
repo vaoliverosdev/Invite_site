@@ -1,3 +1,4 @@
+import {bookList} from './invitation/Shelf'
 import {Batch} from './Batch'
 import React,{useCallback,useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
@@ -13,7 +14,7 @@ import {Palette} from 'lucide-react'
 import {InvitationView} from './invitation/InvitationView'
 import './final-polish.css'
 
-const demo:Invitation={event:{title:'Capítulo XIX',host_name:'Victor',age:19,description:'A vida se escreve em encontros. Entre risadas, pequenas lembranças e tantas histórias, há pessoas que tornam a caminhada especial. Quero celebrar mais um capítulo ao lado de quem fez parte dela. E você faz parte disso.',venue:'Local a confirmar',map_url:null,instructions:'O mais importante é a sua presença. Venha como você é.',start_at:null,end_at:null,rsvp_deadline_at:null,timezone:'America/Sao_Paulo',theme:'midnight',reservations_enabled:true},guest:{name:'Pessoa especial',rsvp_status:'pending',companions:0,max_companions:1},gifts:[{id:'book',name:'Um livro para a coleção',description:'Uma história que você gostaria de compartilhar comigo.',price_cents:null,product_url:null},{id:'coffee',name:'Café especial',description:'Novos sabores e momentos para experimentar.',price_cents:null,product_url:null}],can_respond:true,message:null}
+const demo:Invitation={event:{title:'Capítulo XIX',host_name:'Victor',age:19,description:'A vida se escreve em encontros. Entre risadas, pequenas lembranças e tantas histórias, há pessoas que tornam a caminhada especial. Quero celebrar mais um capítulo ao lado de quem fez parte dela. E você faz parte disso.',venue:'Local a confirmar',map_url:null,instructions:'O mais importante é a sua presença. Venha como você é.',start_at:null,end_at:null,rsvp_deadline_at:null,timezone:'America/Sao_Paulo',theme:'midnight',reservations_enabled:true},guest:{name:'Pessoa especial',rsvp_status:'pending',companions:0,max_companions:1},gifts:[{id:'book',name:'Um livro para a coleção',description:['Livros com uma dedicatória são minha primeira escolha. São só sugestões, fique à vontade para escolher outra história!',...bookList].join('\n'),price_cents:null,product_url:null},{id:'coffee',name:'Café especial em grãos',description:'Adoro moer o café na hora.',price_cents:null,product_url:null}],can_respond:true,message:null}
 const errText=(e:unknown)=>e instanceof Error?e.message:'Algo deu errado.'
 const go=(hash:string)=>{location.hash=hash;window.scrollTo(0,0)}
 function Brand(){return <a className="brand" href="#" aria-label="Início"><span className="brand-mark">✦</span> invite<span>.</span></a>}

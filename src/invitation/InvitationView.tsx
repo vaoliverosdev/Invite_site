@@ -1,3 +1,4 @@
+import {Shelf,shelfData} from './Shelf'
 import {appearance} from '../design'
 import {useEffect, useRef, useState} from 'react'
 import {ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Check, ExternalLink, Eye, Gift as GiftIcon, Heart, Info, MapPin, MessageCircle, X} from 'lucide-react'
@@ -139,7 +140,7 @@ export function Gifts({data,disabled,act}:{data:Invitation;disabled:boolean;act:
   return <section id="presentes" tabIndex={-1} className="chapter-section chapter-gifts">
     <div className="section-heading"><div><span className="chapter-kicker">Um carinho extra</span><h2>Sugestões de presentes</h2></div><p>A sua presença já é um presente. Estas são apenas ideias, sem obrigação de comprar. Os valores, se informados, são aproximados.</p></div>
     {data.event.reservations_enabled&&<p className="reservation-hint">{data.can_respond&&data.guest.rsvp_status!=='confirmed'?'Confirme sua presença para reservar uma sugestão. ':''}Reservar é opcional e não realiza nenhuma compra ou cobrança.</p>}
-    <div className="gift-grid">{data.gifts.map(g=><article className="gift-card" key={g.id}><span className="gift-icon"><GiftIcon size={25} strokeWidth={1.4}/></span><h3>{g.name}</h3><p>{g.description}</p>{g.price_cents!==null&&<strong>{brl(g.price_cents)}</strong>}{safeUrl(g.product_url)&&<a className="inline-link" href={safeUrl(g.product_url)!} target="_blank" rel="noopener noreferrer">Ver produto <ExternalLink size={15}/></a>}{data.event.reservations_enabled&&<button className="outline" disabled={disabled||!data.can_respond||data.guest.rsvp_status!=='confirmed'||(g.reserved&&!g.mine)} onClick={()=>act(g.mine?'cancel':'reserve',{gift_id:g.id})}>{g.mine?'Cancelar minha reserva':g.reserved?'Já reservado':'Reservar sugestão'}</button>}</article>)}</div>
+    <div className="gift-grid">{data.gifts.map(g=>{const shelf=shelfData(g.description);return <article className={shelf?'gift-card book-feature':'gift-card'} key={g.id}>{shelf?<Shelf {...shelf}/>:<><span className="gift-icon"><GiftIcon size={25} strokeWidth={1.4}/></span><h3>{g.name}</h3><p>{g.description}</p></>}{g.price_cents!==null&&<strong>{brl(g.price_cents)}</strong>}{safeUrl(g.product_url)&&<a className="inline-link" href={safeUrl(g.product_url)!} target="_blank" rel="noopener noreferrer">Ver produto <ExternalLink size={15}/></a>}{data.event.reservations_enabled&&<button className="outline" disabled={disabled||!data.can_respond||data.guest.rsvp_status!=='confirmed'||(g.reserved&&!g.mine)} onClick={()=>act(g.mine?'cancel':'reserve',{gift_id:g.id})}>{g.mine?'Cancelar minha reserva':g.reserved?'Já reservado':'Reservar sugestão'}</button>}</article>})}</div>
   </section>
 }
 
@@ -192,7 +193,7 @@ export function InvitationView({initial,token,preview=false,isDemo=false,onExitP
       <RSVP data={data} companions={companions} setCompanions={setCompanions} disabled={busy||preview} act={act}/>
       <Gifts data={data} disabled={busy||preview} act={act}/>
       <GuestMessage data={data} message={message} setMessage={setMessage} disabled={busy||preview} preview={preview} isDemo={isDemo} act={act}/>
-      <footer className="chapter-footer"><span>✦</span><p>Que a vida nos reserve mais encontros.</p><em>{data.event.host_name}</em></footer>
+      <footer className="chapter-footer"><span>✦</span><p>Que a vida nos reserve mais encontros.</p><em>{data.event.host_name}</em><small className="maker"><i aria-hidden="true">VO</i>Site criado e desenvolvido por Victor Oliveros</small></footer>
     </div>}
     {(notice||error)&&<div className={'toast '+(error?'error':'')} role={error?'alert':'status'}>{error||notice}<button aria-label="Fechar aviso" onClick={()=>{setError('');setNotice('')}}><X size={17}/></button></div>}
   </main>
